@@ -1,0 +1,387 @@
+{
+	"info": {
+		"_postman_id": "cangjie-ai-backend-001",
+		"name": "Cangjie AI Backend - AG-UI Protocol",
+		"description": "Postman collection for testing Cangjie AI Backend APIs that follow AG-UI protocol.\n\nThe backend provides:\n- Health check endpoint\n- Tools listing endpoint\n- Streaming agent execution endpoint (AG-UI compatible)\n- Non-streaming agent execution endpoint",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "cangjie-ai-backend"
+	},
+	"item": [
+		{
+			"name": "Health Check",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Response has status field\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('status');",
+							"    pm.expect(jsonData.status).to.eql('ok');",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						""
+					]
+				},
+				"description": "Health check endpoint to verify the backend is running."
+			},
+			"response": []
+		},
+		{
+			"name": "Get Available Tools",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Response has tools array\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('tools');",
+							"    pm.expect(jsonData.tools).to.be.an('array');",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/api/tools",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"tools"
+					]
+				},
+				"description": "Get list of available backend tools that the agent can use."
+			},
+			"response": []
+		},
+		{
+			"name": "Agent Run - Streaming (AG-UI Protocol)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Response is Server-Sent Events\", function () {",
+							"    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/event-stream');",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"Hello, can you help me?\"\n        }\n    ],\n    \"state\": {\n        \"proverbs\": []\n    },\n    \"tools\": [],\n    \"config\": {}\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/agent/run",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"agent",
+						"run"
+					]
+				},
+				"description": "AG-UI compatible streaming endpoint. Returns Server-Sent Events (SSE) with:\n- RUN_STARTED: When execution begins\n- TEXT_MESSAGE_CHUNK: Text response chunks\n- TOOL_CALL_CHUNK: Tool invocation information\n- RUN_FINISHED: When execution completes\n- RUN_ERROR: If an error occurs\n\nNote: Postman's SSE support is limited. For better testing of streaming, use tools like curl or a browser EventSource."
+			},
+			"response": []
+		},
+		{
+			"name": "Agent Run - Simple Question",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"What is the meaning of life?\"\n        }\n    ],\n    \"state\": {\n        \"proverbs\": [\"A journey of a thousand miles begins with a single step\"]\n    }\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/agent/run",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"agent",
+						"run"
+					]
+				},
+				"description": "Test with a philosophical question. The agent should respond without using any tools."
+			},
+			"response": []
+		},
+		{
+			"name": "Agent Run - Tool Usage (Weather)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"What's the weather like in San Francisco?\"\n        }\n    ],\n    \"state\": {\n        \"proverbs\": []\n    }\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/agent/run",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"agent",
+						"run"
+					]
+				},
+				"description": "Test with a weather query. The agent should use the get_weather tool.\n\nExpected flow:\n1. RUN_STARTED event\n2. TOOL_CALL_CHUNK event with get_weather tool\n3. TEXT_MESSAGE_CHUNK events with the response\n4. RUN_FINISHED event"
+			},
+			"response": []
+		},
+		{
+			"name": "Agent Run - Multi-turn Conversation",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"What's the weather in New York?\"\n        },\n        {\n            \"role\": \"assistant\",\n            \"content\": \"The weather for New York is 70 degrees.\"\n        },\n        {\n            \"role\": \"user\",\n            \"content\": \"How about Tokyo?\"\n        }\n    ],\n    \"state\": {\n        \"proverbs\": []\n    }\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/agent/run",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"agent",
+						"run"
+					]
+				},
+				"description": "Test a multi-turn conversation where context from previous messages is important."
+			},
+			"response": []
+		},
+		{
+			"name": "Agent Invoke - Non-Streaming Simple Question",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Response has success field\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.have.property('success');",
+							"    pm.expect(jsonData.success).to.be.true;",
+							"});",
+							"",
+							"pm.test(\"Response has content\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.response).to.have.property('content');",
+							"    pm.expect(jsonData.response.content).to.be.a('string');",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"Hello! Please introduce yourself.\"\n        }\n    ],\n    \"state\": {\n        \"proverbs\": []\n    }\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/agent/invoke",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"agent",
+						"invoke"
+					]
+				},
+				"description": "Non-streaming version of agent execution. Returns a single JSON response with the complete result.\n\nUse this endpoint when:\n- You don't need real-time streaming\n- You want a simpler request-response pattern\n- Your client doesn't support Server-Sent Events"
+			},
+			"response": []
+		},
+		{
+			"name": "Agent Invoke - Non-Streaming with Tool",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Status code is 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Response contains weather information\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.response.content).to.include('weather');",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"messages\": [\n        {\n            \"role\": \"user\",\n            \"content\": \"What's the weather in Beijing?\"\n        }\n    ],\n    \"state\": {\n        \"proverbs\": []\n    }\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/api/agent/invoke",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"api",
+						"agent",
+						"invoke"
+					]
+				},
+				"description": "Non-streaming request that triggers tool usage. The response will include the complete result after tool execution."
+			},
+			"response": []
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8000",
+			"type": "string"
+		}
+	]
+}
+
